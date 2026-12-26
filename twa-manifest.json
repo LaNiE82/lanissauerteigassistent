@@ -1,0 +1,15 @@
+{
+  "packageId": "app.netlify.iridescent_scone_c23625.twa",
+  "host": "iridescent-scone-c23625.netlify.app",
+  "name": "LaNiE's Sauerteig Assistent",
+  "launcherName": "Sauerteig",
+  "display": "standalone",
+  "themeColor": "#2A8C82",
+  "navigationColor": "#FBF7F4",
+  "backgroundColor": "#FBF7F4",
+  "enableNotifications": false,
+  "startUrl": "/index.html",
+  "iconUrl": "https://iridescent-scone-c23625.netlify.app/playstore-icon-512.png",
+  "maskableIconUrl": "https://iridescent-scone-c23625.netlify.app/playstore-icon-512.png",
+  "orientation": "portrait"
+}

@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#FBF7F4">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>LaNiE's Sauerteig Assistent</title>
+<style>
+  :root {
+    --bg: #FBF7F4;
+    --card: #FFFFFF;
+    --text: #2F2A28;
+    --muted: #6E635F;
+    --turq: #2A8C82;
+    --turq-dark: #23766E;
+    --turq-light: #E2F3F1;
+    --pink-light: #F9EAE8;
+    --pink-accent: #B5625F;
+    --beige-dark: #EDE4DC;
+    --amber-light: #FEF3C7;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px calc(112px + env(safe-area-inset-bottom)); }
+  .container { max-width: 480px; margin: 0 auto; }
+
+  /* TOP BAR */
+  .app-topbar { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 14px; }
+  .app-brand { font-size: 0.92rem; font-weight: 700; color: var(--text); line-height: 1.25; }
+  .app-brand span { display: block; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--turq); font-size: 0.88rem; }
+  .topbar-more { font-size: 0.82rem; font-weight: 600; color: var(--muted); background: var(--beige-dark); padding: 6px 12px; border-radius: 20px; border: none; cursor: pointer; }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--beige-dark); border-radius: 12px; padding: 4px; margin-bottom: 16px; gap: 4px; }
+  .tab {
+    flex: 1; text-align: center; padding: 10px 4px; border-radius: 9px;
+    font-weight: 600; font-size: 0.8rem; cursor: pointer; color: var(--muted);
+    background: transparent; border: none;
+  }
+  .tab.active { background: var(--card); color: var(--turq); box-shadow: 0 2px 6px rgba(47,42,40,0.06); }
+
+  /* CARDS & FORMULARE */
+  .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid var(--beige-dark); }
+  .card h3 { font-size: 1rem; margin: 0 0 12px; color: var(--turq); }
+  .form-group { margin-bottom: 14px; }
+  .form-group:last-child { margin-bottom: 0; }
+  label { display: flex; justify-content: space-between; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
+  label span.val { color: var(--turq); font-weight: 700; }
+  .label-hint { font-size: 0.78rem; color: var(--muted); margin: -2px 0 8px; line-height: 1.35; }
+  input[type="time"], input[type="text"], input[type="number"], select, textarea {
+    width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--beige-dark);
+    font-size: 0.95rem; background: var(--bg); color: var(--text);
+  }
+
+  /* TAG-AUSWAHL & GROSSE +/- UHRZEIT */
+  .day-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .day-pill {
+    border: 1px solid var(--beige-dark); background: var(--bg); color: var(--text);
+    border-radius: 12px; padding: 9px 6px; text-align: center; cursor: pointer;
+  }
+  .day-pill strong { display: block; font-size: 0.85rem; }
+  .day-pill span { display: block; font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .day-pill.active { background: var(--turq); border-color: var(--turq); color: #FFF; }
+  .day-pill.active span { color: rgba(255,255,255,0.92); }
+
+  .time-stepper { display: flex; align-items: center; gap: 10px; }
+  .circle-btn {
+    width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--beige-dark);
+    background: var(--bg); color: var(--text); font-size: 1.4rem; font-weight: 500;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .circle-btn:active { background: var(--turq-light); border-color: var(--turq); color: var(--turq); }
+  .time-display-box {
+    flex: 1; background: var(--bg); border: 1px solid var(--beige-dark); border-radius: 12px;
+    padding: 8px 12px; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
+  }
+  .time-display-box input[type="time"] {
+    border: none; background: transparent; padding: 0; width: auto;
+    font-size: 1.25rem; font-weight: 700; text-align: center;
+  }
+
+  .stepper-row { display: flex; align-items: center; gap: 10px; }
+  .stepper-row .circle-btn { width: 40px; height: 40px; font-size: 1.2rem; }
+  .stepper-val-box {
+    flex: 1; text-align: center; background: var(--bg); border: 1px solid var(--beige-dark);
+    border-radius: 10px; padding: 9px 10px; font-weight: 700; font-size: 0.95rem;
+  }
+
+  /* KONSISTENZ-KARTEN & AUFBEWAHRUNGSORT */
+  .option-cards { display: flex; flex-direction: column; gap: 8px; }
+  .option-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border: 1px solid var(--beige-dark); background: var(--bg); border-radius: 12px;
+    padding: 11px 12px; text-align: left; cursor: pointer; color: var(--text); width: 100%;
+  }
+  .option-card-text { flex: 1; }
+  .option-card strong { display: block; font-size: 0.9rem; }
+  .option-card span { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+  .option-check {
+    width: 22px; height: 22px; border-radius: 50%; border: 1.8px solid var(--beige-dark);
+    background: var(--card); flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 700; color: transparent; transition: all 0.15s ease;
+  }
+  .option-card.active { background: var(--turq-light); border-color: var(--turq); }
+  .option-card.active strong { color: var(--turq); }
+  .option-card.active .option-check { background: var(--turq); border-color: var(--turq); color: #FFFFFF; }
+
+  /* ZUTATENBOX */
+  .dough-summary { background: var(--turq-light); border: 1px solid rgba(42,140,130,0.2); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+  .dough-summary h4 { margin: 0 0 8px; font-size: 0.9rem; color: var(--turq); }
+  .dough-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .dough-item { background: #FFF; padding: 8px 10px; border-radius: 8px; font-size: 0.85rem; display: flex; justify-content: space-between; gap: 6px; }
+  .dough-note { margin-top: 8px; font-size: 0.78rem; color: var(--text); background: #FFF; padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--turq); line-height: 1.35; }
+
+  /* VERTIKALE RÜCKWÄRTS-TIMELINE */
+  .rt-list { display: flex; flex-direction: column; }
+  .rt-row { display: grid; grid-template-columns: 74px 24px 1fr; gap: 10px; align-items: stretch; }
+  .rt-time { text-align: right; padding-top: 6px; }
+  .rt-time small { display: block; font-size: 0.72rem; color: var(--muted); text-transform: lowercase; }
+  .rt-time strong { font-size: 0.98rem; color: var(--text); }
+  .rt-rail { position: relative; display: flex; justify-content: center; }
+  .rt-line { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--beige-dark); }
+  .rt-bar { position: absolute; top: 10px; bottom: -10px; width: 10px; border-radius: 999px; background: var(--turq); opacity: 0.45; }
+  .rt-dot {
+    position: relative; z-index: 2; width: 11px; height: 11px; border-radius: 50%;
+    background: var(--text); margin-top: 12px; border: 2px solid var(--card);
+  }
+  .rt-dot.hollow { background: var(--card); border: 2.5px solid var(--turq); }
+  .rt-content { padding: 4px 0 18px; }
+  .rt-content.window-box { background: var(--turq-light); border: 1px dashed var(--turq); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .rt-content.target-box { background: var(--pink-light); border: 1px solid #F0D6D3; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .rt-title { font-weight: 700; font-size: 0.95rem; }
+  .rt-desc { font-size: 0.83rem; color: var(--muted); margin-top: 2px; line-height: 1.38; }
+  .grams-box { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .gram-pill { background: #FFF; padding: 5px 8px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; color: var(--turq); border: 1px solid rgba(42,140,130,0.2); flex: 1; text-align: center; min-width: 82px; }
+
+  /* GLASS HERO & ZEITFENSTER */
+  .glass-hero { background: var(--turq); color: #FFF; border-radius: 20px; padding: 22px 20px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(42,140,130,0.16); }
+  .glass-hero h2 { font-family: Georgia, "Times New Roman", serif; font-size: 1.75rem; font-weight: 400; line-height: 1.15; margin: 0 0 10px; }
+  .glass-hero p { font-size: 0.86rem; line-height: 1.45; margin: 0; color: rgba(255,255,255,0.92); }
+  .window-card, .glass-select-card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--beige-dark); scroll-margin-top: 14px; }
+  .eyebrow-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .eyebrow-label::before { content: ""; width: 12px; height: 1.5px; background: var(--muted); display: inline-block; }
+  .window-headline { font-size: 0.92rem; line-height: 1.45; margin-bottom: 14px; }
+  .tg-top-labels { display: flex; margin-bottom: 6px; }
+  .tg-top-left { width: 48%; font-size: 0.76rem; color: var(--muted); }
+  .tg-top-left strong { display: block; color: var(--text); }
+  .tg-top-right { width: 52%; text-align: center; font-size: 0.78rem; font-weight: 700; color: var(--turq); }
+  .tg-track-row { display: flex; align-items: center; height: 38px; }
+  .tg-left-line-wrap { width: 48%; display: flex; align-items: center; }
+  .tg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text); flex-shrink: 0; }
+  .tg-line { flex: 1; height: 2.5px; background: var(--text); }
+  .tg-box-wrap { width: 52%; height: 36px; background: var(--turq-light); border: 1px solid rgba(42,140,130,0.45); border-radius: 6px; display: flex; align-items: center; justify-content: space-between; position: relative; }
+  .tg-box-inner-line { position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: rgba(47,42,40,0.25); }
+  .tg-box-dashed { width: 1.5px; height: 100%; border-left: 1.5px dashed var(--turq); z-index: 1; }
+  .tg-bottom-labels { display: flex; margin-top: 6px; font-size: 0.75rem; color: var(--muted); }
+  .tg-bot-1 { width: 26%; text-align: center; }
+  .tg-bot-2 { width: 34%; text-align: center; }
+  .tg-bot-2 strong, .tg-bot-3 strong { display: block; color: var(--text); }
+  .tg-bot-3 { width: 40%; text-align: right; }
+
+  .glass-pill-header { background: var(--pink-light); border: 1px solid #F0D6D3; border-radius: 12px; padding: 11px 14px; font-size: 0.9rem; font-weight: 600; text-align: center; }
+  .btn-group { display: flex; gap: 6px; margin-top: 10px; }
+  .btn-obs { flex: 1; padding: 10px 6px; border: 1px solid var(--beige-dark); background: var(--bg); border-radius: 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+  .btn-obs span { display: block; font-size: 0.68rem; font-weight: 400; color: var(--muted); margin-top: 2px; }
+  .btn-obs.active { border-color: var(--turq); background: var(--turq-light); color: var(--turq); }
+  .status-msg { font-size: 0.78rem; color: var(--turq); margin-top: 10px; font-weight: 600; text-align: center; }
+
+  /* REZEPT-FORMULAR */
+  .flour-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .flour-row select { flex: 2; padding: 8px 10px; font-size: 0.88rem; }
+  .flour-row input { flex: 1; padding: 8px 10px; font-size: 0.88rem; text-align: right; }
+  .btn-remove { background: var(--pink-light); color: var(--pink-accent); border: 1px solid #F0D6D3; border-radius: 8px; padding: 8px 10px; font-weight: 700; cursor: pointer; }
+  .btn-primary {
+    width: 100%; padding: 10px 14px; background: var(--turq); color: #FFFFFF;
+    border: 1px solid rgba(42, 140, 130, 0.25); border-radius: 10px;
+    font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary:active { background: var(--turq-dark); }
+  .btn-secondary { width: 100%; padding: 9px; background: var(--turq-light); color: var(--turq); border: 1px dashed var(--turq); border-radius: 10px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .tip-box { background: var(--bg); border-left: 3px solid var(--turq); padding: 8px 10px; border-radius: 6px; font-size: 0.78rem; color: var(--muted); margin-top: 6px; }
+  .delete-rec-btn { background: none; border: none; color: var(--pink-accent); font-size: 0.78rem; text-decoration: underline; cursor: pointer; padding: 0; margin-top: 6px; }
+
+  /* UTILITY BAR (WAKE LOCK & BACKUP) */
+  .utility-bar {
+    margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--beige-dark);
+    display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center;
+  }
+  .utility-btn {
+    padding: 0.55rem 0.85rem; border-radius: 10px; border: 1px solid var(--beige-dark);
+    background: var(--card); color: var(--text); font-size: 0.84rem; font-weight: 600; cursor: pointer;
+  }
+  .utility-btn.active-lock { background: var(--amber-light); border-color: #E5C158; }
+
+  /* STICKY CTA */
+  .bottom-cta-wrap {
+    position: sticky; bottom: 12px; z-index: 20; margin-top: 18px;
+  }
+  .btn-bottom-lanie {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 14px 18px; border-radius: 16px; border: 1px solid rgba(42, 140, 130, 0.25);
+    background: var(--turq); color: #FFFFFF; font-size: 0.98rem; font-weight: 700;
+    letter-spacing: 0.01em; box-shadow: 0 8px 20px rgba(47, 42, 40, 0.14); cursor: pointer;
+  }
+  .btn-bottom-lanie:active { transform: translateY(1px); background: var(--turq-dark); }
+
+  footer { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="offlineBanner" style="display:none;background:#FEF3C7;color:#2F2A28;border:1px solid #E5C158;border-radius:12px;padding:10px 12px;font-size:0.82rem;font-weight:600;margin-bottom:12px;text-align:center;">Offline-Modus aktiv – deine Rezepte &amp; Timer laufen lokal.</div>
+  <div class="app-topbar">
+    <div class="app-brand">🌾 Der Sauerteig-Assistent <span>von LaNiE</span></div>
+    <button type="button" class="topbar-more" onclick="resetLearning()">••• Reset</button>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Assistent-Bereiche">
+    <button type="button" role="tab" aria-selected="true" class="tab active" id="tabStarter" onclick="setMode('starter')">Starter füttern</button>
+    <button type="button" role="tab" aria-selected="false" class="tab" id="tabFull" onclick="setMode('full')">Rezepte &amp; Backtag</button>
+    <button type="button" role="tab" aria-selected="false" class="tab" id="tabNew" onclick="setMode('new')">➕ Eigenes Rezept</button>
+  </div>
+
+  <div id="mainPlannerView">
+    <div class="card">
+      <div class="form-group">
+        <label id="timeLabel" for="targetTime">Wann willst du den Teig ansetzen?</label>
+        <div class="day-pills" id="dayPills"></div>
+        <div class="time-stepper">
+          <button type="button" class="circle-btn" onclick="stepTime(-15)" aria-label="15 Minuten früher">−</button>
+          <div class="time-display-box">
+            <input type="time" id="targetTime" value="08:00" onchange="calculate()">
+            <span>Uhr</span>
+          </div>
+          <button type="button" class="circle-btn" onclick="stepTime(15)" aria-label="15 Minuten später">+</button>
+        </div>
+      </div>
+
+      <div id="recipeControls" style="display:none;">
+        <div class="form-group">
+          <label for="recipeSelect">Rezept auswählen</label>
+          <select id="recipeSelect" onchange="applyRecipe()"></select>
+          <div id="customRecipeActions" style="display:none; text-align:right;">
+            <button type="button" class="delete-rec-btn" onclick="deleteCurrentCustomRecipe()">🗑 Dieses eigene Rezept löschen</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Mehlmenge gesamt <span class="val" id="flourVal">500 g</span></label>
+          <div class="stepper-row">
+            <button type="button" class="circle-btn" onclick="stepValue('flourAmount', -50, 300, 1200)" aria-label="Mehlmenge verringern">−</button>
+            <div class="stepper-val-box" id="flourBox">500 g</div>
+            <button type="button" class="circle-btn" onclick="stepValue('flourAmount', 50, 300, 1200)" aria-label="Mehlmenge erhöhen">+</button>
+          </div>
+          <input type="hidden" id="flourAmount" value="500">
+        </div>
+        <div class="form-group">
+          <label>Wassermenge (Hydration) <span class="val" id="hydrationVal">72 %</span></label>
+          <div class="stepper-row">
+            <button type="button" class="circle-btn" onclick="stepValue('hydration', -1, 55, 100)" aria-label="Hydration verringern">−</button>
+            <div class="stepper-val-box" id="hydrationBox">72 %</div>
+            <button type="button" class="circle-btn" onclick="stepValue('hydration', 1, 55, 100)" aria-label="Hydration erhöhen">+</button>
+          </div>
+          <input type="hidden" id="hydration" value="72">
+        </div>
+      </div>
+
+      <div class="form-group" id="starterSliderGroup">
+        <label>Benötigter aktiver Starter</label>
+        <div class="stepper-row">
+          <button type="button" class="circle-btn" onclick="stepValue('starterAmount', -10, 40, 250)" aria-label="Startermenge verringern">−</button>
+          <div class="stepper-val-box" id="starterVal">100 g</div>
+          <button type="button" class="circle-btn" onclick="stepValue('starterAmount', 10, 40, 250)" aria-label="Startermenge erhöhen">+</button>
+        </div>
+        <input type="hidden" id="starterAmount" value="100">
+      </div>
+
+      <div class="form-group">
+        <label>Raumtemperatur</label>
+        <p class="label-hint">Ungefähr reicht – meist sind es 20 bis 22 °C.</p>
+        <div class="stepper-row">
+          <button type="button" class="circle-btn" onclick="stepValue('roomTemp', -1, 17, 28)" aria-label="Raumtemperatur verringern">−</button>
+          <div class="stepper-val-box" id="tempVal">21 °C</div>
+          <button type="button" class="circle-btn" onclick="stepValue('roomTemp', 1, 17, 28)" aria-label="Raumtemperatur erhöhen">+</button>
+        </div>
+        <input type="hidden" id="roomTemp" value="21">
+      </div>
+
+      <div class="form-group">
+        <label>Konsistenz deines Starters</label>
+        <div class="option-cards">
+          <button type="button" class="option-card active" data-cons="100" onclick="setConsistency(100, this)">
+            <div class="option-card-text">
+              <strong>Gleich viel Mehl und Wasser (100 %)</strong>
+              <span>Klassische Variante, dickflüssig wie Pfannkuchenteig.</span>
+            </div>
+            <span class="option-check">✓</span>
+          </button>
+          <button type="button" class="option-card" data-cons="75" onclick="setConsistency(75, this)">
+            <div class="option-card-text">
+              <strong>Etwas fester (ca. 75 % Wasser)</strong>
+              <span>Reift etwas langsamer und stabiler, fällt nicht so schnell ein.</span>
+            </div>
+            <span class="option-check">✓</span>
+          </button>
+          <button type="button" class="option-card" data-cons="50" onclick="setConsistency(50, this)">
+            <div class="option-card-text">
+              <strong>Fest wie ein Teig / Lievito Madre (50 %)</strong>
+              <span>Sehr stabil, braucht spürbar mehr Reifezeit.</span>
+            </div>
+            <span class="option-check">✓</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Wo bewahrst du deinen Starter auf?</label>
+        <div class="option-cards">
+          <button type="button" class="option-card" id="locKitchen" onclick="setStorage('kitchen')">
+            <div class="option-card-text">
+              <strong>In der Küche</strong>
+              <span>Direkt einsatzbereit ohne Aufweck-Zuschlag.</span>
+            </div>
+            <span class="option-check">✓</span>
+          </button>
+          <button type="button" class="option-card active" id="locFridge" onclick="setStorage('fridge')">
+            <div class="option-card-text">
+              <strong>Im Kühlschrank</strong>
+              <span>Plant zusätzliche Aufwärm- bzw. Aufweckzeit ein.</span>
+            </div>
+            <span class="option-check">✓</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="ratioSelect">Fütterungsverhältnis (schlaffreundlich)</label>
+        <select id="ratioSelect" onchange="calculate()">
+          <option value="auto">Automatisch (vermeidet Nacht-Fütterung)</option>
+          <option value="1">1 : 1 : 1 (Schnell · ca. 4–5 Std.)</option>
+          <option value="2">1 : 2 : 2 (Mittel · ca. 6–8 Std.)</option>
+          <option value="3">1 : 3 : 3 (Über Nacht · ca. 9–11 Std.)</option>
+          <option value="4">1 : 4 : 4 (Langsam · ca. 11–13 Std.)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="dough-summary" id="doughBox" style="display:none;"></div>
+
+    <div class="card">
+      <div class="eyebrow-label">RÜCKWÄRTS GERECHNET</div>
+      <div class="rt-list" id="timelineOutput"></div>
+    </div>
+
+    <div id="starterGlassSection">
+      <div class="glass-hero">
+        <h2>Schau jetzt ins<br>Glas.</h2>
+        <p>Sobald dein Starter in sein Zeitfenster kommt, entscheidest du: Ob er so weit ist, siehst nur du.</p>
+      </div>
+
+      <div class="window-card" id="windowCardSection">
+        <div class="eyebrow-label">ZEITFENSTER</div>
+        <div class="window-headline" id="windowHeadlineText"></div>
+        <div class="tg-top-labels">
+          <div class="tg-top-left">gefüttert<strong id="visFedTime">--:--</strong></div>
+          <div class="tg-top-right" id="visTargetTime">Teig --:--</div>
+        </div>
+        <div class="tg-track-row">
+          <div class="tg-left-line-wrap"><div class="tg-dot"></div><div class="tg-line"></div></div>
+          <div class="tg-box-wrap">
+            <div class="tg-box-inner-line"></div>
+            <div class="tg-dot" style="margin-left:-4.5px;"></div>
+            <div class="tg-box-dashed"></div>
+            <div class="tg-dot" style="margin-right:-4.5px;"></div>
+          </div>
+        </div>
+        <div class="tg-bottom-labels">
+          <div class="tg-bot-1" id="visMidTime">-- Uhr</div>
+          <div class="tg-bot-2"><strong id="visWinStart">--:--</strong>jetzt</div>
+          <div class="tg-bot-3"><strong id="visWinEnd">--:--</strong></div>
+        </div>
+      </div>
+
+      <div class="glass-select-card">
+        <div class="eyebrow-label">WAS SIEHST DU IM GLAS?</div>
+        <div class="glass-pill-header">Wähl aus, was du siehst</div>
+        <div class="btn-group">
+          <button type="button" class="btn-obs" id="btnSlow" onclick="adjustSpeed(1.25)">⏳ Noch zu träge<span>~80 % Aktivität</span></button>
+          <button type="button" class="btn-obs" id="btnPeak" onclick="adjustSpeed(1.0)">✨ Perfekt gewölbt<span>100 % Peak</span></button>
+          <button type="button" class="btn-obs" id="btnFallen" onclick="adjustSpeed(0.75)">📉 Fällt schon ein<span>133 % (schneller)</span></button>
+        </div>
+        <div class="status-msg" id="learnStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="newRecipeView" style="display:none;">
+    <div class="card">
+      <h3>🥖 Eigenes Brot- oder Brötchen-Rezept</h3>
+      <div class="form-group">
+        <label for="newRecName">Name deines Brotes / deiner Brötchen</label>
+        <input type="text" id="newRecName" placeholder="z. B. Knusprige Sonntagsbrötchen">
+      </div>
+      <div class="form-group">
+        <label>Mehlsorten &amp; Mengen wählen <span class="val" id="totalNewFlour">500 g Mehl</span></label>
+        <div id="flourRowsContainer"></div>
+        <button type="button" class="btn-secondary" onclick="addFlourRow('Weizenmehl Type 550', 100)">+ Weitere Mehlsorte hinzufügen</button>
+      </div>
+      <div class="form-group">
+        <label for="newHydration">Wasser-Anteil (Hydration) <span class="val" id="newHydVal">68 %</span></label>
+        <input type="range" id="newHydration" min="55" max="100" step="1" value="68" oninput="document.getElementById('newHydVal').textContent = this.value + ' %'">
+        <div class="tip-box">💡 Tipp: Der Rechner passt den Wasserbedarf automatisch an Dinkel, Weizen, Roggen &amp; Vollkorn an.</div>
+      </div>
+      <div class="form-group">
+        <label for="newStarterPct">Sauerteig-Anteil <span class="val" id="newStarterVal">20 %</span></label>
+        <input type="range" id="newStarterPct" min="10" max="35" step="1" value="20" oninput="document.getElementById('newStarterVal').textContent = this.value + ' %'">
+      </div>
+      <div class="form-group">
+        <label for="newSaltPct">Salz-Anteil <span class="val" id="newSaltVal">2.2 %</span></label>
+        <input type="range" id="newSaltPct" min="1.5" max="2.8" step="0.1" value="2.2" oninput="document.getElementById('newSaltVal').textContent = parseFloat(this.value).toFixed(1) + ' %'">
+      </div>
+      <div class="form-group">
+        <label for="newMethod">Gär-Art &amp; Backweise</label>
+        <select id="newMethod">
+          <option value="brot_uebernacht">Brot: Übernachtgare + Gusseisentopf</option>
+          <option value="brot_selbertag">Brot: Am selben Tag + Gusseisentopf</option>
+          <option value="broetchen_uebernacht">Brötchen: Übernachtgare + frei auf dem Blech</option>
+          <option value="broetchen_selbertag">Brötchen: Am selben Tag + frei auf dem Blech</option>
+          <option value="focaccia_uebernacht">Focaccia: Übernachtgare + Blech/Form (100 %)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="newNotes">Eigene Notiz / Körner / Gewürze (optional)</label>
+        <textarea id="newNotes" rows="2" placeholder="z. B. 40 g geröstete Sonnenblumenkerne"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="waterTempCard">
+    <div class="eyebrow-label">TEIGTEMPERATUR-RECHNER</div>
+    
+    <div class="form-group">
+      <label>Gewünschte Ziel-Teigtemperatur <span class="val" id="targetDoughTempVal">25 °C</span></label>
+      <div class="stepper-row">
+        <button type="button" class="circle-btn" onclick="stepWaterCalc('target', -1, 20, 30)">−</button>
+        <div class="stepper-val-box" id="targetDoughTempBox">25 °C</div>
+        <button type="button" class="circle-btn" onclick="stepWaterCalc('target', 1, 20, 30)">+</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Mehltemperatur <span class="val" id="flourTempVal">20 °C</span></label>
+      <div class="stepper-row">
+        <button type="button" class="circle-btn" onclick="stepWaterCalc('flour', -1, 10, 30)">−</button>
+        <div class="stepper-val-box" id="flourTempBox">20 °C</div>
+        <button type="button" class="circle-btn" onclick="stepWaterCalc('flour', 1, 10, 30)">+</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="kneadFriction">Knet-Art (Reibungswärme)</label>
+      <select id="kneadFriction" onchange="calcWaterTemp()">
+        <option value="1">Handkneten / Dehnen &amp; Falten (+1 °C)</option>
+        <option value="4" selected>Küchenmaschine mittel (+4 °C)</option>
+        <option value="7">Intensives Kneten / Spiralkneter (+7 °C)</option>
+      </select>
+    </div>
+
+    <div class="dough-summary" style="margin-bottom: 0; text-align: center;">
+      <h4 style="margin-bottom: 4px;">Empfohlene Wassertemperatur</h4>
+      <div id="waterTempResult" style="font-size: 1.6rem; font-weight: 700; color: var(--turq);">30 °C</div>
+      <div id="waterTempHint" style="font-size: 0.78rem; color: var(--muted); margin-top: 4px;">Basierend auf deiner eingestellten Raumtemperatur (21 °C).</div>
+    </div>
+  </div>
+
+  <div class="card" id="timerCard">
+    <div class="eyebrow-label">BACK-TIMER</div>
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+      <strong id="backTimerLabel" style="font-size: 0.92rem; color: var(--text);">Dehnen &amp; Falten</strong>
+      <span id="timerDisplay" style="font-size: 1.65rem; font-weight: 700; color: var(--turq); font-variant-numeric: tabular-nums;">30:00</span>
+    </div>
+
+    <div class="btn-group" style="margin-bottom: 10px;">
+      <button type="button" class="btn-obs" onclick="setTimerPreset(30, 'Dehnen & Falten')">30 Min<span>Falten</span></button>
+      <button type="button" class="btn-obs" onclick="setTimerPreset(45, 'Autolyse / Ruhe')">45 Min<span>Autolyse</span></button>
+      <button type="button" class="btn-obs" onclick="setTimerPreset(20, 'Backen mit Deckel')">20 Min<span>Topf zu</span></button>
+      <button type="button" class="btn-obs" onclick="setTimerPreset(25, 'Backen ohne Deckel')">25 Min<span>Bräunen</span></button>
+    </div>
+
+    <div style="display: flex; gap: 8px; align-items: stretch;">
+      <button type="button" class="btn-primary" id="timerToggleBtn" onclick="toggleTimer()" style="margin-top: 0; flex: 2;">▶ Timer starten</button>
+      <button type="button" class="btn-secondary" onclick="resetTimer()" style="flex: 1; width: auto;">↺ Reset</button>
+    </div>
+
+    <div id="timerStatusMsg" class="status-msg" style="display: none;"></div>
+  </div>
+
+  <div class="utility-bar">
+    <button id="wakeLockBtn" type="button" class="utility-btn">🔆 Display anlassen: AUS</button>
+    <button id="exportBtn" type="button" class="utility-btn">💾 Rezepte sichern</button>
+    <button id="importBtn" type="button" class="utility-btn">📂 Backup laden</button>
+    <input type="file" id="importFile" accept=".json" style="display: none;">
+  </div>
+
+  <div class="bottom-cta-wrap">
+    <button type="button" class="btn-bottom-lanie" id="bottomActionBtn" onclick="handleBottomAction()">
+      ⏱️ Zum Zeitfenster springen
+    </button>
+  </div>
+
+  <footer>LaNiE's Sauerteig Assistent · Play-Store-ready PWA · <a href="#datenschutz" onclick="openPrivacyNotice();return false;" style="color:var(--turq);">Datenschutz</a></footer>
+<div id="privacyModal" style="display:none;position:fixed;inset:0;background:rgba(47,42,40,0.55);z-index:99;padding:20px;align-items:center;justify-content:center;"><div style="background:#FFF;color:#2F2A28;border-radius:16px;max-width:420px;width:100%;padding:18px;border:1px solid #EDE4DC;"><h3 style="margin:0 0 8px;color:#2A8C82;">Datenschutzhinweis</h3><p style="font-size:0.86rem;line-height:1.45;margin:0 0 12px;">Diese App speichert eigene Rezepte und Einstellungen ausschließlich lokal auf deinem Gerät (localStorage). Es findet kein Tracking und keine Weitergabe an Dritte statt.</p><button type="button" class="btn-primary" onclick="document.getElementById('privacyModal').style.display='none'">Schließen</button></div></div>
+</div>
+
+<script>
+  var mode = 'starter';
+  var dayOffset = 0;
+  var consistencyHyd = 100;
+  var fromFridge = true;
+  var starterSpeedFactor = (function() {
+    try {
+      var val = parseFloat(localStorage.getItem('st_speed'));
+      return isFinite(val) ? Math.min(1.5, Math.max(0.6, val)) : 1.0;
+    } catch (e) { return 1.0; }
+  })();
+
+  var defaultRecipes = {
+    saaten_dinkel_roggen: {
+      name: "Dinkel-Roggen-Saatenbrot (Lily / Ofenmeister, 69 % Wasser)",
+      hydration: 69,
+      starterPct: 20,
+      saltPct: 2.4,
+      method: "brot_uebernacht",
+      flours: [
+        { type: "Dinkelmehl Type 630", grams: 300 },
+        { type: "Roggenmehl Type 1150", grams: 100 },
+        { type: "Roggenvollkornmehl", grams: 100 }
+      ],
+      seeds: {
+        inside: "20 g Mohn, 20 g Sesam, 30 g Sonnenblumenkerne, 20 g Leinsamen geschrotet (+ optional 1 Prise Vitamin C)",
+        outside: "20 g gemischte Saaten für Außen"
+      },
+      vessel: "Kleiner Zaubermeister (Lily) oder Ofenmeister von Pampered Chef",
+      bakePlan: {
+        preheatTemp: 250,
+        bakeTemp: 240,
+        bakeMode: "Umluft",
+        coveredMins: 50,
+        uncoveredMins: 5,
+        coldProofMinHours: 12,
+        coldProofMaxHours: 18
+      },
+      notes: "30 Min. Autolyse/Quellruhe, danach Salz + Stretch & Fold, 3–5 Std. Stockgare mit 2–3× Coil Folds, 12–18 Std. Kaltgare, direkt aus dem Kühlschrank in die gefettete/bemehlte Lily/Ofenmeister stürzen, 240 °C Umluft 50 Min. mit Deckel + 5 Min. ohne Deckel.",
+      isCustom: false
+    },
+    weizen: { name: "Klassisches Weizen-Landbrot (72 % Wasser)", hydration: 72, starterPct: 20, saltPct: 2.1, method: "brot_uebernacht", flours: [{ type: "Weizenmehl Type 550", grams: 400 }, { type: "Weizenvollkornmehl", grams: 100 }], notes: "", isCustom: false },
+    dinkel: {
+      name: "Dinkelbrot Typ 630 (Lily / Ofenmeister, 55 % Wasser)",
+      hydration: 55,
+      starterPct: 20,
+      saltPct: 2.4,
+      method: "brot_uebernacht",
+      flours: [{ type: "Dinkelmehl Type 630", grams: 500 }],
+      seeds: {
+        inside: "Optional 1 Prise Vitamin C",
+        outside: "Bemehltes Gärkörbchen"
+      },
+      vessel: "Ofenmeister oder kleiner Zaubermeister (Lily) von Pampered Chef",
+      bakePlan: {
+        preheatTemp: 250,
+        bakeTemp: 250,
+        bakeMode: "Ober-/Unterhitze",
+        coveredMins: 48,
+        uncoveredMins: 3,
+        coldProofMinHours: 8,
+        coldProofMaxHours: 18
+      },
+      notes: "Starter + Wasser verrühren, Mehl + optional Vitamin C grob einarbeiten, 30 Min. ruhen, Salz grob einarbeiten + 1× Stretch & Fold, 30 Min. ruhen, Stockgare mit 2× Coil Folds bis knapp verdoppelt, formen & 8–18 Std. kalt stellen, in Ofenmeister/Lily stürzen & einschneiden, 250 °C 45–50 Min. mit Deckel + 2–3 Min. ohne Deckel.",
+      isCustom: false
+    },
+    roggen: { name: "Würziges Roggenmischbrot (78 % Wasser)", hydration: 78, starterPct: 25, saltPct: 2.2, method: "brot_uebernacht", flours: [{ type: "Roggenmehl Type 1150", grams: 350 }, { type: "Weizenmehl Type 1050", grams: 150 }], notes: "Bei hohem Roggenanteil auf gute Teigruhe und Dampf achten.", isCustom: false },
+    focaccia: { name: "Sauerteig-Focaccia (95 % Wasser)", hydration: 95, starterPct: 20, saltPct: 2.4, method: "focaccia_uebernacht", flours: [{ type: "Weizenmehl Type 550", grams: 500 }], notes: "Reichlich Olivenöl & Meersalz vor dem Backen.", isCustom: false }
+  };
+
+  var flourTypes = [
+    { name: "Weizenmehl Type 550", hyd: 68 }, { name: "Weizenmehl Type 1050", hyd: 72 }, { name: "Weizenvollkornmehl", hyd: 78 },
+    { name: "Dinkelmehl Type 630", hyd: 64 }, { name: "Dinkelmehl Type 1050", hyd: 68 }, { name: "Dinkelvollkornmehl", hyd: 74 },
+    { name: "Roggenmehl Type 1150", hyd: 75 }, { name: "Roggenvollkornmehl", hyd: 80 }, { name: "Emmer / Einkorn / Kamut", hyd: 66 }
+  ];
+
+  var weekdaysShort = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
+  function safeStorageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function safeStorageSet(key, val) {
+    try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+  }
+
+  function parseTimeMinutes(val) {
+    if (typeof val !== 'string' || val.indexOf(':') === -1) return 8 * 60;
+    var parts = val.split(':');
+    var h = parseInt(parts[0], 10);
+    var m = parseInt(parts[1], 10);
+    if (!isFinite(h) || !isFinite(m) || h < 0 || h > 23 || m < 0 || m > 59) return 8 * 60;
+    return h * 60 + m;
+  }
+
+  function renderDayPills() {
+    var wrap = document.getElementById('dayPills');
+    wrap.innerHTML = '';
+    var labels = ["Heute", "Morgen", "Übermorgen"];
+    var now = new Date();
+    for (var i = 0; i < 3; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day-pill' + (dayOffset === i ? ' active' : '');
+      var dd = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.';
+      btn.innerHTML = '<strong>' + labels[i] + '</strong><span>' + weekdaysShort[d.getDay()] + ', ' + dd + '</span>';
+      (function(shift){ btn.onclick = function() { dayOffset = shift; renderDayPills(); calculate(); }; })(i);
+      wrap.appendChild(btn);
+    }
+  }
+
+  function stepTime(deltaMins) {
+    var base = parseTimeMinutes(document.getElementById('targetTime').value);
+    var total = dayOffset * 1440 + base + deltaMins;
+    total = Math.min(2 * 1440 + 1439, Math.max(0, total));
+    dayOffset = Math.floor(total / 1440);
+    var mins = total % 1440;
+    document.getElementById('targetTime').value = ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + (mins % 60)).slice(-2);
+    renderDayPills();
+    calculate();
+  }
+
+  function stepValue(id, delta, min, max) {
+    var el = document.getElementById(id);
+    var next = Math.min(max, Math.max(min, (parseInt(el.value, 10) || 0) + delta));
+    el.value = next;
+    calculate();
+  }
+
+  function setConsistency(val, btn) {
+    consistencyHyd = val;
+    document.querySelectorAll('[data-cons]').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    calculate();
+  }
+
+  function setStorage(loc) {
+    fromFridge = (loc === 'fridge');
+    document.getElementById('locKitchen').classList.toggle('active', !fromFridge);
+    document.getElementById('locFridge').classList.toggle('active', fromFridge);
+    calculate();
+  }
+
+  function updateBottomButton() {
+    var btn = document.getElementById('bottomActionBtn');
+    if (!btn) return;
+    if (mode === 'new') {
+      btn.textContent = '💾 Rezept speichern & Zeitplan öffnen';
+    } else if (mode === 'full') {
+      btn.textContent = '📋 Zum Back-Zeitplan springen';
+    } else {
+      btn.textContent = '⏱️ Zum Zeitfenster springen';
+    }
+  }
+
+  function handleBottomAction() {
+    if (mode === 'new') {
+      saveCustomRecipe();
+      return;
+    }
+    var target = mode === 'starter'
+      ? document.getElementById('windowCardSection')
+      : document.getElementById('timelineOutput');
+    if (target) {
+      var rect = target.getBoundingClientRect();
+      var top = rect.top + (window.pageYOffset || document.documentElement.scrollTop || 0) - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+  }
+
+  function getCustomRecipesMap() {
+    var raw = safeStorageGet('lanie_custom_recipes');
+    if (!raw) return {};
+    try {
+      var parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function getAllRecipes() {
+    return Object.assign({}, defaultRecipes, getCustomRecipesMap());
+  }
+
+  function populateRecipeDropdown() {
+    var sel = document.getElementById('recipeSelect');
+    var prev = sel.value;
+    var all = getAllRecipes();
+    sel.innerHTML = '';
+    var grpCust = document.createElement('optgroup'); grpCust.label = "Meine eigenen Rezepte";
+    var grpStd = document.createElement('optgroup'); grpStd.label = "Standard-Vorlagen";
+    var hasCustom = false;
+    for (var k in all) {
+      var opt = document.createElement('option'); opt.value = k; opt.textContent = all[k].name;
+      if (all[k].isCustom) { grpCust.appendChild(opt); hasCustom = true; } else { grpStd.appendChild(opt); }
+    }
+    if (hasCustom) sel.appendChild(grpCust);
+    sel.appendChild(grpStd);
+    if (prev && all[prev]) sel.value = prev;
+  }
+
+  function initFlourRows() {
+    var c = document.getElementById('flourRowsContainer');
+    c.innerHTML = '';
+    addFlourRow('Dinkelmehl Type 630', 350);
+    addFlourRow('Weizenmehl Type 550', 150);
+  }
+
+  function addFlourRow(typeName, grams) {
+    var c = document.getElementById('flourRowsContainer');
+    var row = document.createElement('div'); row.className = 'flour-row';
+    var sel = document.createElement('select');
+    flourTypes.forEach(function(f) {
+      var o = document.createElement('option'); o.value = f.name; o.textContent = f.name;
+      if (f.name === typeName) o.selected = true; sel.appendChild(o);
+    });
+    sel.onchange = recalcNewRecipeHydration;
+    var inp = document.createElement('input'); inp.type = 'number'; inp.min = '10'; inp.step = '10'; inp.value = grams || 100; inp.oninput = recalcNewRecipeHydration;
+    var del = document.createElement('button'); del.type = 'button'; del.className = 'btn-remove'; del.textContent = '✕';
+    del.onclick = function() { if (c.children.length > 1) { c.removeChild(row); recalcNewRecipeHydration(); } };
+    row.append(sel, inp, del); c.appendChild(row); recalcNewRecipeHydration();
+  }
+
+  function recalcNewRecipeHydration() {
+    var c = document.getElementById('flourRowsContainer'), total = 0, weighted = 0;
+    for (var i = 0; i < c.children.length; i++) {
+      var fName = c.children[i].children[0].value, g = parseFloat(c.children[i].children[1].value) || 0;
+      var fObj = flourTypes.find(function(x) { return x.name === fName; });
+      total += g; weighted += g * (fObj ? fObj.hyd : 68);
+    }
+    document.getElementById('totalNewFlour').textContent = total + ' g Mehl';
+    if (total > 0) {
+      var h = Math.round(weighted / total);
+      document.getElementById('newHydration').value = h;
+      document.getElementById('newHydVal').textContent = h + ' %';
+    }
+  }
+
+  function saveCustomRecipe() {
+    var name = document.getElementById('newRecName').value.trim() || "Mein eigenes Rezept";
+    var c = document.getElementById('flourRowsContainer'), flours = [], total = 0;
+    for (var i = 0; i < c.children.length; i++) {
+      var fName = c.children[i].children[0].value, g = parseFloat(c.children[i].children[1].value) || 0;
+      if (g > 0) { flours.push({ type: fName, grams: g }); total += g; }
+    }
+    var hyd = parseInt(document.getElementById('newHydration').value, 10) || 70;
+    var id = 'custom_' + Date.now();
+    var custom = getCustomRecipesMap();
+    custom[id] = {
+      name: "⭐ " + name + " (" + hyd + " % Wasser)", hydration: hyd,
+      starterPct: parseInt(document.getElementById('newStarterPct').value, 10) || 20,
+      saltPct: parseFloat(document.getElementById('newSaltPct').value) || 2.1,
+      method: document.getElementById('newMethod').value, flours: flours,
+      notes: document.getElementById('newNotes').value.trim(), isCustom: true
+    };
+    safeStorageSet('lanie_custom_recipes', JSON.stringify(custom));
+    populateRecipeDropdown();
+    document.getElementById('recipeSelect').value = id;
+    document.getElementById('flourAmount').value = Math.min(1200, Math.max(300, total || 500));
+    setMode('full');
+    applyRecipe();
+  }
+
+  function deleteCurrentCustomRecipe() {
+    var id = document.getElementById('recipeSelect').value;
+    var custom = getCustomRecipesMap();
+    if (custom[id]) {
+      delete custom[id];
+      safeStorageSet('lanie_custom_recipes', JSON.stringify(custom));
+      populateRecipeDropdown();
+      applyRecipe();
+    }
+  }
+
+  function updateLearnText() {
+    var pct = Math.round((1 / starterSpeedFactor) * 100);
+    document.getElementById('learnStatus').textContent = starterSpeedFactor === 1.0
+      ? "Starter-Profil: Standard-Geschwindigkeit (100 %)"
+      : "Gelerntes Starter-Profil: " + pct + " % Aktivität gespeichert";
+  }
+
+  function adjustSpeed(mult) {
+    ['btnSlow', 'btnPeak', 'btnFallen'].forEach(function(id) { document.getElementById(id).classList.remove('active'); });
+    if (mult === 1.0) {
+      document.getElementById('btnPeak').classList.add('active');
+      starterSpeedFactor = 1.0;
+      safeStorageSet('st_speed', '1.00');
+      document.getElementById('learnStatus').textContent = "✅ Perfekt gewölbt (100 %) – Timing passt.";
+      calculate(); return;
+    }
+    document.getElementById(mult < 1 ? 'btnFallen' : 'btnSlow').classList.add('active');
+    starterSpeedFactor = Math.min(1.5, Math.max(0.6, starterSpeedFactor * mult));
+    safeStorageSet('st_speed', starterSpeedFactor.toFixed(2));
+    updateLearnText(); calculate();
+  }
+
+  function resetLearning() {
+    starterSpeedFactor = 1.0;
+    safeStorageSet('st_speed', '1.00');
+    ['btnSlow', 'btnPeak', 'btnFallen'].forEach(function(id) { document.getElementById(id).classList.remove('active'); });
+    updateLearnText(); calculate();
+  }
+
+  function setMode(nextMode) {
+    mode = nextMode;
+    var tabs = { starter: 'tabStarter', full: 'tabFull', new: 'tabNew' };
+    Object.keys(tabs).forEach(function(k) {
+      var el = document.getElementById(tabs[k]);
+      var active = (k === mode);
+      el.className = active ? 'tab active' : 'tab';
+      el.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.getElementById('mainPlannerView').style.display = mode === 'new' ? 'none' : 'block';
+    document.getElementById('newRecipeView').style.display = mode === 'new' ? 'block' : 'none';
+    updateBottomButton();
+    if (mode === 'new') return;
+    var isFull = mode === 'full';
+    document.getElementById('timeLabel').textContent = isFull ? 'Wann soll das fertige Gebäck aus dem Ofen?' : 'Wann willst du den Teig ansetzen?';
+    document.getElementById('targetTime').value = isFull ? '18:00' : '08:00';
+    document.getElementById('recipeControls').style.display = isFull ? 'block' : 'none';
+    document.getElementById('starterSliderGroup').style.display = isFull ? 'none' : 'block';
+    document.getElementById('doughBox').style.display = isFull ? 'block' : 'none';
+    document.getElementById('starterGlassSection').style.display = isFull ? 'none' : 'block';
+    calculate();
+  }
+
+  function applyRecipe() {
+    var rec = getAllRecipes()[document.getElementById('recipeSelect').value] || defaultRecipes.saaten_dinkel_roggen;
+    document.getElementById('hydration').value = rec.hydration;
+    document.getElementById('customRecipeActions').style.display = rec.isCustom ? 'block' : 'none';
+    calculate();
+  }
+
+  function formatAbs(baseMins, offsetMins) {
+    var total = baseMins + offsetMins;
+    var dayShift = Math.floor(total / 1440);
+    var mins = ((total % 1440) + 1440) % 1440;
+    var now = new Date();
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayShift);
+    var clock = ('0' + Math.floor(mins / 60)).slice(-2) + ':' + ('0' + Math.round(mins % 60)).slice(-2);
+    var rel = dayShift === 0 ? 'heute' : (dayShift === 1 ? 'morgen' : (dayShift === -1 ? 'gestern' : weekdaysShort[d.getDay()]));
+    return { rel: rel, wd: weekdaysShort[d.getDay()], clock: clock };
+  }
+
+  function renderDoughBox(adjFlour, adjWater, hyd, neededStarter, starterPct, salt, saltPct, consistencyNote) {
+    var doughBox = document.getElementById('doughBox');
+    doughBox.innerHTML = '';
+    var h4 = document.createElement('h4');
+    h4.textContent = '🥣 Zutatenliste (Bäckerprozente)';
+    doughBox.appendChild(h4);
+
+    var grid = document.createElement('div');
+    grid.className = 'dough-grid';
+    [
+      ['Mehl (Hauptteig):', adjFlour + ' g'],
+      ['Wasser (' + hyd + '%):', adjWater + ' g'],
+      ['Starter (' + starterPct + '%):', neededStarter + ' g'],
+      ['Salz (' + saltPct + '%):', salt + ' g']
+    ].forEach(function(pair) {
+      var item = document.createElement('div');
+      item.className = 'dough-item';
+      var s1 = document.createElement('span'); s1.textContent = pair[0];
+      var s2 = document.createElement('strong'); s2.textContent = pair[1];
+      item.append(s1, s2);
+      grid.appendChild(item);
+    });
+    doughBox.appendChild(grid);
+
+    if (consistencyNote) {
+      var note = document.createElement('div');
+      note.className = 'dough-note';
+      note.textContent = consistencyNote;
+      doughBox.appendChild(note);
+    }
+  }
+
+  function renderRecipeDetailsBox(rec, scaleFactor) {
+    var doughBox = document.getElementById('doughBox');
+    if (!rec || (!rec.seeds && !rec.vessel && !rec.notes)) return;
+
+    var info = document.createElement('div');
+    info.className = 'dough-note';
+    info.style.marginTop = '10px';
+    info.style.borderLeftColor = '#23766E';
+
+    var lines = [];
+    if (rec.vessel) lines.push('Form: ' + rec.vessel);
+    if (rec.seeds && rec.seeds.inside) {
+      var insideText = rec.seeds.inside;
+      if (Math.abs(scaleFactor - 1) > 0.01) {
+        insideText += ' (Basis 500 g Mehl · Faktor ' + scaleFactor.toFixed(2) + '×)';
+      }
+      lines.push('Saaten im Teig: ' + insideText);
+    }
+    if (rec.seeds && rec.seeds.outside) {
+      lines.push('Außen: ' + rec.seeds.outside);
+    }
+    if (rec.bakePlan) {
+      var bp = rec.bakePlan;
+      var covLabel = (bp.coveredMins === 48) ? '45–50 Min.' : (bp.coveredMins + ' Min.'); var uncovLabel = (bp.uncoveredMins === 3) ? '2–3 Min.' : (bp.uncoveredMins + ' Min.'); lines.push('Backen: Vorheizen ' + bp.preheatTemp + ' °C, dann ' + bp.bakeTemp + ' °C ' + bp.bakeMode + ' (' + covLabel + ' mit Deckel + ' + uncovLabel + ' ohne Deckel)');
+    }
+    if (!rec.bakePlan && rec.notes) {
+      lines.push('Hinweis: ' + rec.notes);
+    }
+    info.textContent = lines.join(' · ');
+    doughBox.appendChild(info);
+  }
+
+  function calculate() {
+    var targetMins = dayOffset * 1440 + parseTimeMinutes(document.getElementById('targetTime').value);
+    var temp = parseInt(document.getElementById('roomTemp').value, 10) || 21;
+    var ratioChoice = document.getElementById('ratioSelect').value;
+
+    document.getElementById('tempVal').textContent = temp + " °C";
+    if (typeof calcWaterTemp === 'function') calcWaterTemp();
+    document.getElementById('starterVal').textContent = document.getElementById('starterAmount').value + " g";
+
+    var tempFactor = Math.pow(1.12, 22 - temp);
+    var consistencyFactor = consistencyHyd === 100 ? 1.0 : (consistencyHyd === 75 ? 1.15 : 1.32);
+    var fridgeAdder = fromFridge ? 1.5 : 0;
+    var baseHours = { 1: 4.5, 2: 7.0, 3: 9.5, 4: 11.5 };
+
+    var neededStarter = parseInt(document.getElementById('starterAmount').value, 10) || 100;
+    var mixOffset = 0;
+    var steps = [];
+
+    if (mode === 'full') {
+      var rec = getAllRecipes()[document.getElementById('recipeSelect').value] || defaultRecipes.saaten_dinkel_roggen;
+      var flour = parseInt(document.getElementById('flourAmount').value, 10) || 500;
+      var hyd = parseInt(document.getElementById('hydration').value, 10) || 72;
+      document.getElementById('flourVal').textContent = flour + " g";
+      document.getElementById('flourBox').textContent = flour + " g";
+      document.getElementById('hydrationVal').textContent = hyd + " %";
+      document.getElementById('hydrationBox').textContent = hyd + " %";
+
+      var waterBase = Math.round(flour * (hyd / 100));
+      neededStarter = Math.round(flour * (rec.starterPct / 100));
+      var salt = Math.round(flour * (rec.saltPct / 100) * 10) / 10;
+
+      var baseStarterFlour = neededStarter / 2;
+      var baseStarterWater = neededStarter / 2;
+      var actualStarterFlour = neededStarter / (1 + consistencyHyd / 100);
+      var actualStarterWater = neededStarter - actualStarterFlour;
+      var adjFlour = Math.round(flour - (actualStarterFlour - baseStarterFlour));
+      var adjWater = Math.round(waterBase + (baseStarterWater - actualStarterWater));
+
+      var noteText = '';
+      if (consistencyHyd !== 100) {
+        var diffW = adjWater - waterBase;
+        var diffF = adjFlour - flour;
+        noteText = '⚖️ Korrektur für ' + consistencyHyd + ' %-Starter: ' +
+          (diffW > 0 ? '+' : '') + diffW + ' g Wasser und ' + (diffF > 0 ? '+' : '') + diffF +
+          ' g Mehl im Hauptteig, damit deine Gesamt-Hydration bei ca. ' + hyd + ' % bleibt.';
+      }
+      renderDoughBox(adjFlour, adjWater, hyd, neededStarter, rec.starterPct, salt, rec.saltPct, noteText);
+      renderRecipeDetailsBox(rec, flour / 500);
+
+      var isDinkel = (rec.flours || []).some(function(f) { return f.type.toLowerCase().indexOf('dinkel') !== -1; });
+      var hasRoggen = (rec.flours || []).some(function(f) { return f.type.toLowerCase().indexOf('roggen') !== -1; });
+      var hasVollkorn = (rec.flours || []).some(function(f) { return f.type.toLowerCase().indexOf('vollkorn') !== -1; });
+      var bulkBase = rec.bakePlan ? 4.0 : (hasRoggen ? 3.5 : (isDinkel ? 3.5 : 4.5));
+      var rawBulkHours = bulkBase * tempFactor;
+      var bulkHours = Math.round(rawBulkHours * 2) / 2;
+      var bulkHoursLabel = String(bulkHours).replace('.', ',');
+      var bulkRangeHint = rec.isCustom
+        ? (hasRoggen || hasVollkorn ? ' · Richtwert ca. 3–5 Std.' : ' · Richtwert ca. 3,5–5 Std.')
+        : '';
+      var coveredMins = rec.bakePlan ? rec.bakePlan.coveredMins : 50;
+      var uncoveredMins = rec.bakePlan ? rec.bakePlan.uncoveredMins : 5;
+      var totalBakeMins = coveredMins + uncoveredMins;
+      var bakeStart = rec.method && rec.method.indexOf('broetchen') === 0 ? -35 : -(totalBakeMins + 20);
+      var uncoverTime = -uncoveredMins;
+      var coldHours = rec.method && rec.method.indexOf('uebernacht') !== -1
+        ? (rec.bakePlan ? 15 : (isDinkel ? 10 : 12))
+        : 0;
+      var fridgeStart = coldHours ? bakeStart - coldHours * 60 : bakeStart - 90;
+      var shapeTime = fridgeStart - 20;
+      var mixTime = shapeTime - bulkHours * 60;
+      mixOffset = mixTime;
+
+      var mixDesc = adjFlour + ' g Mehl, ' + adjWater + ' g Wasser, ' + neededStarter + ' g Starter und ' + salt + ' g Salz mischen';
+      if (rec.seeds && rec.seeds.inside) {
+        mixDesc += ' (30 Min. Quellruhe, dann Salz + Stretch & Fold; Saaten: ' + rec.seeds.inside + ')';
+      } else {
+        mixDesc += '.';
+      }
+      steps.push({ offset: mixTime, title: 'Teig ansetzen', desc: mixDesc });
+      steps.push({ offset: shapeTime, title: 'Teig formen & in Saaten rollen', desc: 'Nach ca. ' + bulkHoursLabel + ' Std. Stockgare' + bulkRangeHint + ' (Coil Folds) formen' + (rec.seeds && rec.seeds.outside && rec.seeds.outside.indexOf('Gärkörbchen') === -1 ? ', in ' + rec.seeds.outside + ' rollen' : '') + ' und ins bemehlte Gärkörbchen legen.' });
+      if (coldHours) { var coldRange = (rec.bakePlan && rec.bakePlan.coldProofMinHours) ? (rec.bakePlan.coldProofMinHours + '–' + rec.bakePlan.coldProofMaxHours + ' Std.') : (coldHours + ' Std.'); steps.push({ offset: fridgeStart, title: 'Kalte Gare (Kühlschrank)', desc: 'Ca. ' + coldRange + ' bei 4–6 °C ruhen lassen.' }); }
+      steps.push({ offset: bakeStart, title: rec.bakePlan ? 'Vorheizen (250 °C) & Stürzen' : 'Ofen vorheizen & Backen', desc: rec.bakePlan ? 'Ofen auf ' + rec.bakePlan.preheatTemp + ' °C vorheizen, Teig kalt in ' + (rec.vessel || 'Form') + ' stürzen, einschneiden und bei ' + rec.bakePlan.bakeTemp + ' °C ' + rec.bakePlan.bakeMode + ' (' + (coveredMins === 48 ? '45–50 Min.' : coveredMins + ' Min.') + ' mit Deckel) backen.' : 'Rechtzeitig vorheizen und mit Dampf backen.' });
+      if (rec.bakePlan && uncoveredMins > 0) steps.push({ offset: uncoverTime, title: 'Deckel abnehmen', desc: 'Noch ' + (uncoveredMins === 3 ? '2–3 Min.' : uncoveredMins + ' Min.') + ' ohne Deckel für mehr Bräune fertig backen.' });
+      steps.push({ offset: 0, title: '🥖 Fertig aus dem Ofen', desc: 'Direkt aus dem Topf stürzen und abkühlen lassen.', isTarget: true });
+    }
+
+    var chosenRatio = 3;
+    if (ratioChoice === 'auto') {
+      for (var r = 1; r <= 4; r++) {
+        var dur = (baseHours[r] * tempFactor * consistencyFactor * starterSpeedFactor + fridgeAdder) * 60;
+        var hr = (((targetMins + mixOffset - dur) % 1440) + 1440) % 1440 / 60;
+        if (hr >= 6.5 && hr <= 23.5) { chosenRatio = r; break; }
+      }
+    } else {
+      chosenRatio = parseInt(ratioChoice, 10) || 3;
+    }
+
+    var peakDurMins = (baseHours[chosenRatio] * tempFactor * consistencyFactor * starterSpeedFactor + fridgeAdder) * 60;
+    var feedOffset = mixOffset - peakDurMins;
+    var winStartOffset = mixOffset - 90;
+    var winEndOffset = mixOffset + 120;
+
+    var gStarter = Math.max(5, Math.round((neededStarter + 15) / (1 + chosenRatio * (1 + consistencyHyd / 100))));
+    var gFlour = Math.round(gStarter * chosenRatio);
+    var gWater = Math.round(gFlour * (consistencyHyd / 100));
+
+    var feedAbs = formatAbs(targetMins, feedOffset);
+    var winStartAbs = formatAbs(targetMins, winStartOffset);
+    var winEndAbs = formatAbs(targetMins, winEndOffset);
+    var mixAbs = formatAbs(targetMins, mixOffset);
+
+    var out = document.getElementById('timelineOutput');
+    out.innerHTML = '';
+
+    function pushRow(absObj, dotClass, boxClass, bar, title, desc, pills) {
+      var pillsHtml = pills ? '<div class="grams-box">' + pills.map(function(p){ return '<div class="gram-pill">' + p + '</div>'; }).join('') + '</div>' : '';
+      out.innerHTML +=
+        '<div class="rt-row">' +
+          '<div class="rt-time"><small>' + absObj.rel + '</small><strong>' + absObj.clock + '</strong></div>' +
+          '<div class="rt-rail"><div class="rt-line"></div>' + (bar ? '<div class="rt-bar"></div>' : '') + '<div class="rt-dot ' + dotClass + '"></div></div>' +
+          '<div class="rt-content ' + boxClass + '"><div class="rt-title">' + title + '</div><div class="rt-desc">' + desc + '</div>' + pillsHtml + '</div>' +
+        '</div>';
+    }
+
+    pushRow(feedAbs, '', '', true, 'Starter füttern (1:' + chosenRatio + ':' + Math.round(chosenRatio * consistencyHyd / 100 * 10) / 10 + ')',
+      fromFridge ? 'Aus dem Kühlschrank inkl. Aufweckzeit.' : 'In der Küche bei Raumtemperatur.',
+      [gStarter + ' g Starter', gFlour + ' g Mehl', gWater + ' g Wasser']);
+    pushRow(winStartAbs, 'hollow', 'window-box', true, 'Zeitfenster für den Höhepunkt',
+      'Blick ins Glas bis ' + winEndAbs.wd + ' ' + winEndAbs.clock + ' Uhr.', null);
+
+    if (mode === 'starter') {
+      pushRow(mixAbs, 'hollow', 'target-box', false, 'Teig ansetzen',
+        'Ca. ' + (gStarter + gFlour + gWater) + ' g aktiver Starter im Glas.', null);
+    } else {
+      steps.forEach(function(s, idx) {
+        pushRow(formatAbs(targetMins, s.offset), s.isTarget ? 'hollow' : '', s.isTarget ? 'target-box' : '', idx < steps.length - 1, s.title, s.desc, null);
+      });
+    }
+
+    document.getElementById('windowHeadlineText').innerHTML =
+      'Höhepunkt voraussichtlich zwischen <strong>' + winStartAbs.wd + ' ' + winStartAbs.clock + ' Uhr</strong> und <strong>' + winEndAbs.wd + ' ' + winEndAbs.clock + ' Uhr</strong>';
+    document.getElementById('visFedTime').textContent = feedAbs.wd + ' ' + feedAbs.clock;
+    document.getElementById('visTargetTime').textContent = 'Teig ' + mixAbs.clock;
+    var mid = formatAbs(targetMins, Math.round((feedOffset + winStartOffset) / 2));
+    document.getElementById('visMidTime').textContent = mid.clock.split(':')[0] + ' Uhr';
+    document.getElementById('visWinStart').textContent = winStartAbs.clock;
+    document.getElementById('visWinEnd').textContent = winEndAbs.clock;
+  }
+
+  // --- SCREEN WAKE LOCK (inkl. visibilitychange-Sync) ---
+  var wakeLock = null;
+  var wakeLockWanted = false;
+  var wakeLockBtn = document.getElementById('wakeLockBtn');
+
+  function setWakeLockUi(active) {
+    if (active) {
+      wakeLockBtn.textContent = '☀️ Display bleibt AN';
+      wakeLockBtn.classList.add('active-lock');
+    } else {
+      wakeLockBtn.textContent = '🔆 Display anlassen: AUS';
+      wakeLockBtn.classList.remove('active-lock');
+    }
+  }
+
+  async function requestWakeLockInternal() {
+    wakeLock = await navigator.wakeLock.request('screen');
+    setWakeLockUi(true);
+    wakeLock.addEventListener('release', function() {
+      wakeLock = null;
+      if (!wakeLockWanted) setWakeLockUi(false);
+    });
+  }
+
+  async function toggleWakeLock() {
+    if (!('wakeLock' in navigator)) {
+      alert('Dein Browser unterstützt den Bildschirm-Wachhalter leider nicht.');
+      return;
+    }
+    if (wakeLockWanted) {
+      wakeLockWanted = false;
+      if (wakeLock !== null) {
+        try { await wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
+      setWakeLockUi(false);
+    } else {
+      try {
+        wakeLockWanted = true;
+        await requestWakeLockInternal();
+      } catch (err) {
+        wakeLockWanted = false;
+        setWakeLockUi(false);
+        alert('Bildschirm-Wachhalter konnte nicht aktiviert werden (ggf. HTTPS/localhost erforderlich).');
+      }
+    }
+  }
+
+  document.addEventListener('visibilitychange', async function() {
+    if (document.visibilityState === 'visible' && wakeLockWanted && wakeLock === null && ('wakeLock' in navigator)) {
+      try { await requestWakeLockInternal(); } catch (e) { setWakeLockUi(false); }
+    } else if (document.visibilityState === 'hidden' && wakeLockWanted) {
+      setWakeLockUi(false);
+    }
+  });
+
+  wakeLockBtn.addEventListener('click', toggleWakeLock);
+
+  // --- JSON EXPORT & IMPORT (mit Schema-Prüfung) ---
+  var ALLOWED_BACKUP_KEYS = ['lanie_custom_recipes', 'st_speed'];
+
+  document.getElementById('exportBtn').addEventListener('click', function() {
+    var payload = {};
+    ALLOWED_BACKUP_KEYS.forEach(function(k) {
+      var v = safeStorageGet(k);
+      if (v !== null) payload[k] = v;
+    });
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    var date = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = 'sauerteig-backup-' + date + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  var importFile = document.getElementById('importFile');
+  document.getElementById('importBtn').addEventListener('click', function() { importFile.click(); });
+
+  importFile.addEventListener('change', function(event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          throw new Error('Invalid format');
+        }
+        var importedCount = 0;
+        ALLOWED_BACKUP_KEYS.forEach(function(key) {
+          if (Object.prototype.hasOwnProperty.call(data, key) && typeof data[key] === 'string') {
+            if (key === 'lanie_custom_recipes') {
+              var parsedRecipes = JSON.parse(data[key]);
+              if (!parsedRecipes || typeof parsedRecipes !== 'object' || Array.isArray(parsedRecipes)) {
+                throw new Error('Invalid recipes');
+              }
+            }
+            safeStorageSet(key, data[key]);
+            importedCount++;
+          }
+        });
+        if (importedCount === 0) {
+          alert('Keine passenden Sauerteig-Backup-Daten in der Datei gefunden.');
+          return;
+        }
+        alert('Backup erfolgreich geladen! Die Seite wird neu geladen.');
+        location.reload();
+      } catch (err) {
+        alert('Fehler: Die ausgewählte Datei ist kein gültiges Backup.');
+      } finally {
+        importFile.value = '';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  renderDayPills();
+  populateRecipeDropdown();
+  document.getElementById('recipeSelect').value = 'saaten_dinkel_roggen';
+  initFlourRows();
+  updateLearnText();
+  updateBottomButton();
+  calculate();
+
+
+  // --- BACK-TIMER LOGIK ---
+  var timerDuration = 30 * 60;
+  var timerRemaining = timerDuration;
+  var timerEndTime = null;
+  var timerInterval = null;
+  var currentTimerName = 'Dehnen & Falten';
+  var defaultPageTitle = "LaNiE's Sauerteig Assistent";
+
+  function formatTimer(sec) {
+    var safeSec = Math.max(0, Math.floor(sec));
+    var m = Math.floor(safeSec / 60);
+    var s = safeSec % 60;
+    return ('0' + m).slice(-2) + ':' + ('0' + s).slice(-2);
+  }
+
+  function updateTimerUI() {
+    var disp = document.getElementById('timerDisplay');
+    var lbl = document.getElementById('backTimerLabel');
+    if (disp) disp.textContent = formatTimer(timerRemaining);
+    if (lbl) lbl.textContent = currentTimerName;
+    document.title = timerInterval
+      ? formatTimer(timerRemaining) + ' · ' + currentTimerName
+      : defaultPageTitle;
+  }
+
+  function setTimerStatus(text) {
+    var status = document.getElementById('timerStatusMsg');
+    if (!status) return;
+    status.textContent = text;
+    status.style.display = text ? 'block' : 'none';
+  }
+
+  function stopTimerInterval() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    timerEndTime = null;
+  }
+
+  function setTimerPreset(mins, label) {
+    stopTimerInterval();
+    timerDuration = mins * 60;
+    timerRemaining = timerDuration;
+    currentTimerName = label;
+    var btn = document.getElementById('timerToggleBtn');
+    if (btn) btn.textContent = '▶ Timer starten';
+    setTimerStatus('');
+    updateTimerUI();
+  }
+
+  function playTimerChime() {
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      var ctx = new AudioCtx();
+      [523.25, 659.25, 783.99].forEach(function(freq, i) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        var t = ctx.currentTime + i * 0.25;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.15, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.8);
+      });
+      setTimeout(function() { ctx.close().catch(function() {}); }, 1300);
+    } catch (e) {}
+  }
+
+  function toggleTimer() {
+    var btn = document.getElementById('timerToggleBtn');
+    if (timerInterval) {
+      timerRemaining = Math.max(0, Math.round((timerEndTime - Date.now()) / 1000));
+      stopTimerInterval();
+      if (btn) btn.textContent = '▶ Weiter';
+      updateTimerUI();
+      return;
+    }
+
+    if (timerRemaining <= 0) timerRemaining = timerDuration;
+    timerEndTime = Date.now() + timerRemaining * 1000;
+    setTimerStatus('');
+    if (btn) btn.textContent = '⏸ Pause';
+
+    timerInterval = setInterval(function() {
+      timerRemaining = Math.max(0, Math.round((timerEndTime - Date.now()) / 1000));
+      updateTimerUI();
+      if (timerRemaining <= 0) {
+        stopTimerInterval();
+        if (btn) btn.textContent = '▶ Timer starten';
+        playTimerChime();
+        setTimerStatus('⏰ Fertig: ' + currentTimerName + '!');
+      }
+    }, 500);
+  }
+
+  function resetTimer() {
+    stopTimerInterval();
+    timerRemaining = timerDuration;
+    var btn = document.getElementById('timerToggleBtn');
+    if (btn) btn.textContent = '▶ Timer starten';
+    setTimerStatus('');
+    updateTimerUI();
+  }
+
+
+  // --- TEIGTEMPERATUR-RECHNER LOGIK ---
+  var targetDoughTemp = 25;
+  var flourTemp = 20;
+
+  function stepWaterCalc(type, delta, min, max) {
+    if (type === 'target') {
+      targetDoughTemp = Math.min(max, Math.max(min, targetDoughTemp + delta));
+      var v1 = document.getElementById('targetDoughTempVal');
+      var b1 = document.getElementById('targetDoughTempBox');
+      if (v1) v1.textContent = targetDoughTemp + ' °C';
+      if (b1) b1.textContent = targetDoughTemp + ' °C';
+    } else {
+      flourTemp = Math.min(max, Math.max(min, flourTemp + delta));
+      var v2 = document.getElementById('flourTempVal');
+      var b2 = document.getElementById('flourTempBox');
+      if (v2) v2.textContent = flourTemp + ' °C';
+      if (b2) b2.textContent = flourTemp + ' °C';
+    }
+    calcWaterTemp();
+  }
+
+  function calcWaterTemp() {
+    var rTempEl = document.getElementById('roomTemp');
+    var rTemp = rTempEl ? (parseInt(rTempEl.value, 10) || 21) : 21;
+    var frictionEl = document.getElementById('kneadFriction');
+    var friction = frictionEl ? (parseInt(frictionEl.value, 10) || 4) : 4;
+
+    var waterTemp = (targetDoughTemp * 3) - rTemp - flourTemp - friction;
+    var resEl = document.getElementById('waterTempResult');
+    var hintEl = document.getElementById('waterTempHint');
+    if (!resEl || !hintEl) return;
+
+    resEl.textContent = waterTemp + ' °C';
+
+    if (waterTemp > 42) {
+      hintEl.textContent = '⚠️ Über 42 °C wird es kritisch für die Hefen – lieber kühleres Wasser nehmen!';
+    } else if (waterTemp < 10) {
+      hintEl.textContent = '❄️ Sehr kaltes Wasser (ggf. Eiswürfel nutzen), basierend auf ' + rTemp + ' °C Raumtemp.';
+    } else {
+      hintEl.textContent = 'Basierend auf deiner eingestellten Raumtemperatur (' + rTemp + ' °C).';
+    }
+  }
+
+  calcWaterTemp();
+
+
+  function openPrivacyNotice() {
+    var m = document.getElementById('privacyModal');
+    if (m) m.style.display = 'flex';
+  }
+  function syncOfflineBanner() {
+    var b = document.getElementById('offlineBanner');
+    if (b) b.style.display = navigator.onLine === false ? 'block' : 'none';
+  }
+  window.addEventListener('online', syncOfflineBanner);
+  window.addEventListener('offline', syncOfflineBanner);
+  syncOfflineBanner();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "id": "/",
+  "name": "LaNiE's Sauerteig Assistent",
+  "short_name": "Sauerteig",
+  "description": "Sauerteig-Rechner, Rückwärts-Zeitplan, Teigtemperatur-Rechner und Back-Timer für Brot und Brötchen.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#FBF7F4",
+  "theme_color": "#2A8C82",
+  "lang": "de",
+  "categories": [
+    "food",
+    "utilities",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "playstore-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
